@@ -1,0 +1,26 @@
+{
+  "name": "Bayang Barbershop Panggilan",
+  "short_name": "Bayang Barber",
+  "description": "Anywhere You Are — Aplikasi Manajemen Barbershop Panggilan (Est. 2024)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
