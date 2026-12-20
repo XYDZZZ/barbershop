@@ -17,7 +17,9 @@ import {
   formatDateShort,
   formatDateTime,
   formatRupiah,
+  getMonthDateRange,
   toLocalDateKey,
+  toLocalMonthKey,
 } from '@/lib/format';
 import type {
   BarbershopDatabase,
@@ -352,6 +354,28 @@ export default function LaporanPage() {
 
           {filterOpen ? (
             <div className="surface-card rounded-2xl p-4 flex flex-wrap items-end gap-3">
+              <div>
+                <label
+                  htmlFor="rep-month"
+                  className="block text-[11px] font-medium text-[var(--text-muted)] mb-1"
+                >
+                  Pilih Bulan
+                </label>
+                <input
+                  id="rep-month"
+                  type="month"
+                  defaultValue={toLocalMonthKey(new Date())}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    const range = getMonthDateRange(e.target.value);
+                    setPreset('custom');
+                    setStartDate(range.start);
+                    setEndDate(range.end);
+                  }}
+                  className="rounded-xl px-3 min-h-[40px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs"
+                />
+              </div>
+
               <div>
                 <label
                   htmlFor="rep-start"

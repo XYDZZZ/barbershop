@@ -8,7 +8,9 @@ import { useAppContext } from './AppContext';
 import {
   formatDayLabel,
   formatRupiah,
+  getMonthDateRange,
   toLocalDateKey,
+  toLocalMonthKey,
 } from '@/lib/format';
 import type {
   Expense,
@@ -51,6 +53,9 @@ export function IncomeOutcomeAnalytics() {
   const { dataRevision, notifyDataChanged, showToast } = useAppContext();
 
   const [period, setPeriod] = useState<AnalyticsPeriod>('month');
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    toLocalMonthKey(new Date())
+  );
   const [startDate, setStartDate] = useState(() => getPeriodRange('month').start);
   const [endDate, setEndDate] = useState(() => getPeriodRange('month').end);
   const [showCustomDates, setShowCustomDates] = useState(false);
@@ -73,11 +78,24 @@ export function IncomeOutcomeAnalytics() {
   const applyPeriod = (next: AnalyticsPeriod) => {
     setPeriod(next);
     setHoveredIdx(null);
-    if (next !== 'custom') {
+    if (next === 'month') {
+      const range = getMonthDateRange(selectedMonth);
+      setStartDate(range.start);
+      setEndDate(range.end);
+    } else if (next !== 'custom') {
       const range = getPeriodRange(next);
       setStartDate(range.start);
       setEndDate(range.end);
     }
+  };
+
+  const handleMonthChange = (nextMonth: string) => {
+    if (!nextMonth) return;
+    setSelectedMonth(nextMonth);
+    setPeriod('month');
+    const range = getMonthDateRange(nextMonth);
+    setStartDate(range.start);
+    setEndDate(range.end);
   };
 
   const loadData = useCallback(async () => {
@@ -318,7 +336,7 @@ export function IncomeOutcomeAnalytics() {
             {[
               { id: 'today' as AnalyticsPeriod, label: 'Hari Ini' },
               { id: '7d' as AnalyticsPeriod, label: '7 Hari' },
-              { id: 'month' as AnalyticsPeriod, label: 'Bulan Ini' },
+              { id: 'month' as AnalyticsPeriod, label: 'Per Bulan' },
               { id: 'all' as AnalyticsPeriod, label: 'Semua' },
             ].map((item) => (
               <button
@@ -336,18 +354,30 @@ export function IncomeOutcomeAnalytics() {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCustomDates((prev) => !prev)}
-            className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium transition-colors shrink-0 self-end sm:self-auto ${
-              showCustomDates || period === 'custom'
-                ? 'border-[var(--accent-gold)]/50 bg-[var(--bg-elevated)] text-[var(--text-primary)]'
-                : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)]'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Tanggal</span>
-          </button>
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            {period === 'month' ? (
+              <input
+                type="month"
+                aria-label="Pilih bulan analisa"
+                value={selectedMonth}
+                onChange={(e) => handleMonthChange(e.target.value)}
+                className="rounded-xl px-3 min-h-[40px] sm:min-h-[38px] bg-[var(--bg-card)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)]"
+              />
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => setShowCustomDates((prev) => !prev)}
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium transition-colors shrink-0 ${
+                showCustomDates || period === 'custom'
+                  ? 'border-[var(--accent-gold)]/50 bg-[var(--bg-elevated)] text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Tanggal</span>
+            </button>
+          </div>
         </div>
 
         {showCustomDates ? (

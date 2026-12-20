@@ -66,6 +66,39 @@ export function toLocalDateKey(isoOrDate: string | Date): string {
   return `${year}-${month}-${day}`;
 }
 
+export function toLocalMonthKey(isoOrDate: string | Date = new Date()): string {
+  const date = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
+  if (Number.isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+export function getMonthDateRange(monthKey: string): {
+  start: string;
+  end: string;
+} {
+  const [yStr, mStr] = monthKey.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m || m < 1 || m > 12) return { start: '', end: '' };
+  const start = `${yStr}-${mStr}-01`;
+  const lastDay = new Date(y, m, 0).getDate();
+  const end = `${yStr}-${mStr}-${String(lastDay).padStart(2, '0')}`;
+  return { start, end };
+}
+
+export function formatMonthLabel(monthKey: string): string {
+  const [yStr, mStr] = monthKey.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m) return monthKey;
+  return new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(y, m - 1, 1));
+}
+
 export function toLocalDateTimeInputValue(isoOrDate: string | Date = new Date()): string {
   const date = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate;
   if (Number.isNaN(date.getTime())) return '';

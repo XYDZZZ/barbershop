@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Plus,
   Receipt,
+  Repeat,
   Scale,
   Trash2,
 } from 'lucide-react';
@@ -18,17 +19,21 @@ import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AppContext';
 import { NativeDialog } from '@/components/NativeDialog';
 import { IncomeOutcomeAnalytics } from '@/components/IncomeOutcomeAnalytics';
+import { RecurringExpenseModal } from '@/components/RecurringExpenseModal';
 import { repository } from '@/lib/repository';
 import {
   buildRecordWhatsAppUrl,
   buildSettlementWhatsAppUrl,
   formatDateShort,
   formatDateTime,
+  formatMonthLabel,
   formatNumberInput,
   formatRupiah,
+  getMonthDateRange,
   parseRupiahInput,
   toLocalDateKey,
   toLocalDateTimeInputValue,
+  toLocalMonthKey,
 } from '@/lib/format';
 import type {
   CapsterSettlementPreview,
@@ -89,8 +94,10 @@ export default function KeuanganPage() {
 
   // Expense Filters & Modal Form (Create / Edit)
   const [expPeriod, setExpPeriod] = useState<ExpensePeriod>('month');
+  const [expMonth, setExpMonth] = useState(() => toLocalMonthKey(new Date()));
   const [expFilterCat, setExpFilterCat] = useState<'' | ExpenseCategory>('');
   const [expenseDialogOpen, setExpenseDialogOpen] = useState(false);
+  const [recurringOpen, setRecurringOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [expCategory, setExpCategory] =
     useState<ExpenseCategory>('Listrik & Air');
@@ -145,22 +152,27 @@ export default function KeuanganPage() {
   const periodFilteredExpenses = useMemo(() => {
     const now = new Date();
     const todayKey = toLocalDateKey(now);
-    let startKey = '';
 
     if (expPeriod === 'month') {
-      startKey = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1));
-    } else if (expPeriod === '7d') {
-      startKey = toLocalDateKey(
-        new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)
-      );
+      const { start, end } = getMonthDateRange(expMonth);
+      return expenses.filter((e) => {
+        const key = toLocalDateKey(e.date);
+        return (!start || key >= start) && (!end || key <= end);
+      });
     }
 
-    return expenses.filter((e) => {
-      if (!startKey) return true;
-      const key = toLocalDateKey(e.date);
-      return key >= startKey && key <= todayKey;
-    });
-  }, [expenses, expPeriod]);
+    if (expPeriod === '7d') {
+      const startKey = toLocalDateKey(
+        new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6)
+      );
+      return expenses.filter((e) => {
+        const key = toLocalDateKey(e.date);
+        return key >= startKey && key <= todayKey;
+      });
+    }
+
+    return expenses;
+  }, [expenses, expPeriod, expMonth]);
 
   const visibleExpenses = useMemo(() => {
     if (!expFilterCat) return periodFilteredExpenses;
@@ -362,14 +374,24 @@ export default function KeuanganPage() {
           ) : null}
 
           {isOwner && activeTab === 'expense' ? (
-            <button
-              type="button"
-              onClick={openNewExpenseModal}
-              className="gold-btn inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-xl text-xs shrink-0 self-start sm:self-auto"
-            >
-              <Plus className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
-              <span>Catat Biaya</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setRecurringOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)]"
+              >
+                <Repeat className="w-3.5 h-3.5 text-[var(--accent-gold-text)]" aria-hidden="true" />
+                <span>Biaya Rutin</span>
+              </button>
+              <button
+                type="button"
+                onClick={openNewExpenseModal}
+                className="gold-btn inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-xl text-xs shrink-0"
+              >
+                <Plus className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
+                <span>Catat Biaya</span>
+              </button>
+            </div>
           ) : null}
         </header>
 
@@ -918,35 +940,52 @@ export default function KeuanganPage() {
           <div className="space-y-5">
             {/* Period & Category Breakdown */}
             <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <p className="text-xs text-[var(--text-muted)]">
                     Total Pengeluaran
+                    {expPeriod === 'month' && expMonth
+                      ? ` (${formatMonthLabel(expMonth)})`
+                      : ''}
                   </p>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-[var(--text-primary)] mt-0.5">
                     {formatRupiah(expenseBreakdown.total)}
                   </p>
                 </div>
 
-                <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
-                  {[
-                    { id: 'month' as ExpensePeriod, label: 'Bulan Ini' },
-                    { id: '7d' as ExpensePeriod, label: '7 Hari' },
-                    { id: 'all' as ExpensePeriod, label: 'Semua' },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setExpPeriod(item.id)}
-                      className={`px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
-                        expPeriod === item.id
-                          ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
+                    {[
+                      { id: 'month' as ExpensePeriod, label: 'Per Bulan' },
+                      { id: '7d' as ExpensePeriod, label: '7 Hari' },
+                      { id: 'all' as ExpensePeriod, label: 'Semua' },
+                    ].map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setExpPeriod(item.id)}
+                        className={`px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
+                          expPeriod === item.id
+                            ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
+                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {expPeriod === 'month' ? (
+                    <input
+                      type="month"
+                      aria-label="Pilih bulan pengeluaran"
+                      value={expMonth}
+                      onChange={(e) => {
+                        if (e.target.value) setExpMonth(e.target.value);
+                      }}
+                      className="rounded-xl px-3 min-h-[40px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)]"
+                    />
+                  ) : null}
                 </div>
               </div>
 
@@ -1423,6 +1462,11 @@ export default function KeuanganPage() {
           </div>
         ) : null}
       </NativeDialog>
+      <RecurringExpenseModal
+        open={recurringOpen}
+        onClose={() => setRecurringOpen(false)}
+        defaultMonthKey={expPeriod === 'month' ? expMonth : undefined}
+      />
     </AppShell>
   );
 }

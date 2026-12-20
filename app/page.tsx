@@ -11,7 +11,9 @@ import { repository } from '@/lib/repository';
 import {
   formatDateTime,
   formatRupiah,
+  getMonthDateRange,
   toLocalDateKey,
+  toLocalMonthKey,
 } from '@/lib/format';
 import type { Expense, Kasbon, Transaction } from '@/lib/types';
 
@@ -274,6 +276,23 @@ export default function DashboardPage() {
                 className="w-3.5 h-3.5 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
+              <label htmlFor="dash-month" className="text-[var(--text-muted)]">
+                Bulan:
+              </label>
+              <input
+                id="dash-month"
+                type="month"
+                defaultValue={toLocalMonthKey(new Date())}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  const range = getMonthDateRange(e.target.value);
+                  setPreset('custom');
+                  setStartDate(range.start);
+                  setEndDate(range.end);
+                }}
+                className="rounded-lg px-2.5 min-h-[38px] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)]"
+              />
+              <span className="text-[var(--border-strong)] hidden sm:inline">|</span>
               <label htmlFor="dash-start" className="sr-only">
                 Dari tanggal
               </label>

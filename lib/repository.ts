@@ -6,6 +6,7 @@ import type {
   IncomeAllocationConfig,
   Kasbon,
   PaymentMethod,
+  RecurringExpenseTemplate,
   ServiceItem,
   SettlementDirection,
   SettlementRecord,
@@ -20,6 +21,36 @@ export const DEFAULT_ALLOCATION_CONFIG: IncomeAllocationConfig = {
   listrikOperasionalPercent: 15,
   inventarisPerlengkapanPercent: 15,
 };
+
+export function createDefaultRecurringTemplates(): RecurringExpenseTemplate[] {
+  const nowIso = new Date().toISOString();
+  return [
+    {
+      id: 'tpl_sewa',
+      category: 'Sewa Tempat',
+      description: 'Sewa Basecamp / Ruko Bulanan',
+      amount: 1500000,
+      isActive: true,
+      createdAt: nowIso,
+    },
+    {
+      id: 'tpl_listrik',
+      category: 'Listrik & Air',
+      description: 'Token Listrik & Tagihan Air',
+      amount: 250000,
+      isActive: true,
+      createdAt: nowIso,
+    },
+    {
+      id: 'tpl_gaji',
+      category: 'Gaji & Upah',
+      description: 'Gaji Staff / Admin Bulanan',
+      amount: 1000000,
+      isActive: true,
+      createdAt: nowIso,
+    },
+  ];
+}
 
 const DB_STORAGE_KEY = 'bayang_barbershop_db_v1';
 const SESSION_STORAGE_KEY = 'bayang_barbershop_session_v1';
@@ -151,11 +182,32 @@ export interface IBarbershopRepository {
   createTransaction(input: CreateTransactionInput): Promise<Transaction>;
   deleteTransaction(id: string): Promise<void>;
 
-  // Expenses
+  // Expenses & Recurring Templates
   getExpenses(filter?: DateRangeFilter): Promise<Expense[]>;
   createExpense(input: CreateExpenseInput): Promise<Expense>;
   updateExpense(id: string, patch: UpdateExpenseInput): Promise<Expense>;
   deleteExpense(id: string): Promise<void>;
+  getRecurringTemplates(): Promise<RecurringExpenseTemplate[]>;
+  createRecurringTemplate(input: {
+    category: ExpenseCategory;
+    description: string;
+    amount: number;
+  }): Promise<RecurringExpenseTemplate>;
+  updateRecurringTemplate(
+    id: string,
+    patch: {
+      category?: ExpenseCategory;
+      description?: string;
+      amount?: number;
+      isActive?: boolean;
+    }
+  ): Promise<RecurringExpenseTemplate>;
+  deleteRecurringTemplate(id: string): Promise<void>;
+  applyRecurringTemplates(
+    templateIds: string[],
+    dateIso: string,
+    createdByUserId: string
+  ): Promise<Expense[]>;
 
   // Kasbon
   getKasbons(filter?: KasbonFilter): Promise<Kasbon[]>;
@@ -582,6 +634,7 @@ export function createSeedDatabase(): BarbershopDatabase {
     kasbons,
     settlements: [],
     allocationConfig: { ...DEFAULT_ALLOCATION_CONFIG },
+    recurringTemplates: createDefaultRecurringTemplates(),
   };
 }
 
@@ -631,6 +684,9 @@ class LocalStorageBarbershopRepository implements IBarbershopRepository {
         allocationConfig: parsed.allocationConfig ?? {
           ...DEFAULT_ALLOCATION_CONFIG,
         },
+        recurringTemplates: Array.isArray(parsed.recurringTemplates)
+          ? parsed.recurringTemplates
+          : createDefaultRecurringTemplates(),
       };
     } catch {
       const seed = createSeedDatabase();
@@ -1269,6 +1325,9 @@ class LocalStorageBarbershopRepository implements IBarbershopRepository {
       allocationConfig: candidate.allocationConfig ?? {
         ...DEFAULT_ALLOCATION_CONFIG,
       },
+      recurringTemplates: Array.isArray(candidate.recurringTemplates)
+        ? candidate.recurringTemplates
+        : createDefaultRecurringTemplates(),
     };
 
     this.writeDatabase(normalized);
@@ -1332,6 +1391,114 @@ class LocalStorageBarbershopRepository implements IBarbershopRepository {
     db.allocationConfig = sanitized;
     this.writeDatabase(db);
     return sanitized;
+  }
+
+  async getRecurringTemplates(): Promise<RecurringExpenseTemplate[]> {
+    const db = this.readDatabase();
+    return db.recurringTemplates ?? [];
+  }
+
+  async createRecurringTemplate(input: {
+    category: ExpenseCategory;
+    description: string;
+    amount: number;
+  }): Promise<RecurringExpenseTemplate> {
+    const db = this.readDatabase();
+    if (!input.description.trim()) {
+      throw new Error('Nama template biaya wajib diisi.');
+    }
+    const amount = sanitizeMoney(input.amount);
+    if (amount <= 0) {
+      throw new Error('Nominal biaya rutin harus lebih dari Rp 0.');
+    }
+    const created: RecurringExpenseTemplate = {
+      id: generateId('tpl'),
+      category: input.category,
+      description: input.description.trim(),
+      amount,
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+    const list = db.recurringTemplates ?? [];
+    list.push(created);
+    db.recurringTemplates = list;
+    this.writeDatabase(db);
+    return created;
+  }
+
+  async updateRecurringTemplate(
+    id: string,
+    patch: {
+      category?: ExpenseCategory;
+      description?: string;
+      amount?: number;
+      isActive?: boolean;
+    }
+  ): Promise<RecurringExpenseTemplate> {
+    const db = this.readDatabase();
+    const list = db.recurringTemplates ?? [];
+    const idx = list.findIndex((t) => t.id === id);
+    if (idx === -1) {
+      throw new Error('Template biaya tidak ditemukan.');
+    }
+    const current = list[idx];
+    const nextAmount =
+      patch.amount !== undefined ? sanitizeMoney(patch.amount) : current.amount;
+    if (nextAmount <= 0) {
+      throw new Error('Nominal biaya rutin harus lebih dari Rp 0.');
+    }
+    const nextDesc =
+      patch.description !== undefined
+        ? patch.description.trim()
+        : current.description;
+    if (!nextDesc) {
+      throw new Error('Nama template biaya wajib diisi.');
+    }
+    const updated: RecurringExpenseTemplate = {
+      ...current,
+      category: patch.category ?? current.category,
+      description: nextDesc,
+      amount: nextAmount,
+      isActive: patch.isActive ?? current.isActive,
+    };
+    list[idx] = updated;
+    db.recurringTemplates = list;
+    this.writeDatabase(db);
+    return updated;
+  }
+
+  async deleteRecurringTemplate(id: string): Promise<void> {
+    const db = this.readDatabase();
+    db.recurringTemplates = (db.recurringTemplates ?? []).filter(
+      (t) => t.id !== id
+    );
+    this.writeDatabase(db);
+  }
+
+  async applyRecurringTemplates(
+    templateIds: string[],
+    dateIso: string,
+    createdByUserId: string
+  ): Promise<Expense[]> {
+    const db = this.readDatabase();
+    const list = db.recurringTemplates ?? [];
+    const selected = list.filter((t) => templateIds.includes(t.id));
+    if (selected.length === 0) {
+      throw new Error('Pilih minimal satu template biaya untuk dicatat.');
+    }
+    const nowIso = new Date().toISOString();
+    const createdExpenses: Expense[] = selected.map((tpl) => ({
+      id: generateId('exp'),
+      date: dateIso || nowIso,
+      category: tpl.category,
+      description: tpl.description,
+      amount: sanitizeMoney(tpl.amount),
+      createdByUserId,
+      createdAt: nowIso,
+    }));
+    db.expenses.unshift(...createdExpenses);
+    this.writeDatabase(db);
+    return createdExpenses;
   }
 }
 

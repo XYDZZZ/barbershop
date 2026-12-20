@@ -126,6 +126,15 @@ export interface IncomeAllocationConfig {
   inventarisPerlengkapanPercent: number;
 }
 
+export interface RecurringExpenseTemplate {
+  id: string;
+  category: ExpenseCategory;
+  description: string;
+  amount: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface BarbershopDatabase {
   version: number;
   exportedAt?: string;
@@ -136,6 +145,7 @@ export interface BarbershopDatabase {
   kasbons: Kasbon[];
   settlements: SettlementRecord[];
   allocationConfig?: IncomeAllocationConfig;
+  recurringTemplates?: RecurringExpenseTemplate[];
 }
 
 export interface CapsterSettlementPreview {
