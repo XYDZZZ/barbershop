@@ -48,7 +48,7 @@ function mapCategoryToBucket(cat: ExpenseCategory): AllocationBucketKey {
 }
 
 export function IncomeOutcomeAnalytics() {
-  const { dataRevision, notifyDataChanged } = useAppContext();
+  const { dataRevision, notifyDataChanged, showToast } = useAppContext();
 
   const [period, setPeriod] = useState<AnalyticsPeriod>('month');
   const [startDate, setStartDate] = useState(() => getPeriodRange('month').start);
@@ -286,6 +286,7 @@ export function IncomeOutcomeAnalytics() {
       setAllocConfig(saved);
       setEditOpen(false);
       notifyDataChanged();
+      showToast('Porsi pembagian income disimpan');
     } catch (err) {
       setConfigError(
         err instanceof Error ? err.message : 'Gagal menyimpan alokasi.'

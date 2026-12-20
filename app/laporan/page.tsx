@@ -37,7 +37,7 @@ function escapeCsvCell(value: string | number): string {
 }
 
 export default function LaporanPage() {
-  const { user, dataRevision, notifyDataChanged, refreshSession } =
+  const { user, dataRevision, notifyDataChanged, refreshSession, showToast } =
     useAppContext();
   const isOwner = user?.role === 'owner';
 
@@ -55,8 +55,6 @@ export default function LaporanPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [capsters, setCapsters] = useState<UserAccount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
   const [printedAt, setPrintedAt] = useState('');
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -206,7 +204,7 @@ export default function LaporanPage() {
     a.download = `laporan-bayang-barbershop-${toLocalDateKey(new Date())}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    setFeedback('Laporan CSV berhasil diunduh.');
+    showToast('Laporan CSV berhasil diunduh');
   };
 
   const handlePrintPdf = () => {
@@ -223,11 +221,10 @@ export default function LaporanPage() {
     a.download = `bayang-barbershop-backup-${toLocalDateKey(new Date())}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setFeedback('Backup JSON berhasil diunduh.');
+    showToast('Backup JSON berhasil diunduh');
   };
 
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    setErrorMsg('');
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -245,8 +242,9 @@ export default function LaporanPage() {
       }
       setRestorePreview(parsed);
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Gagal membaca file backup JSON.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal membaca file backup JSON.',
+        'error'
       );
     }
   };
@@ -254,16 +252,16 @@ export default function LaporanPage() {
   const handleConfirmRestore = async () => {
     if (!restorePreview) return;
     setRestoring(true);
-    setErrorMsg('');
     try {
       await repository.importDatabase(restorePreview);
       await refreshSession();
       notifyDataChanged();
       setRestorePreview(null);
-      setFeedback('Data berhasil dipulihkan dari backup.');
+      showToast('Data berhasil dipulihkan dari backup');
     } catch (err) {
-      setErrorMsg(
-        err instanceof Error ? err.message : 'Restore data JSON gagal.'
+      showToast(
+        err instanceof Error ? err.message : 'Restore data JSON gagal.',
+        'error'
       );
     } finally {
       setRestoring(false);
@@ -275,7 +273,7 @@ export default function LaporanPage() {
     await refreshSession();
     notifyDataChanged();
     setResetDialogOpen(false);
-    setFeedback('Data dikembalikan ke data demo awal.');
+    showToast('Data demo berhasil dikembalikan', 'info');
   };
 
   return (
@@ -311,31 +309,6 @@ export default function LaporanPage() {
             </button>
           </div>
         </header>
-
-        {feedback ? (
-          <div
-            role="status"
-            className="no-print rounded-xl px-4 py-3 text-xs font-medium bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/30 flex items-center justify-between"
-          >
-            <span>{feedback}</span>
-            <button
-              type="button"
-              onClick={() => setFeedback('')}
-              className="text-[11px] text-[var(--text-muted)]"
-            >
-              Tutup
-            </button>
-          </div>
-        ) : null}
-
-        {errorMsg ? (
-          <div
-            role="alert"
-            className="no-print rounded-xl px-4 py-3 text-xs bg-[var(--danger-soft)] text-[var(--danger-text)] border border-current/20"
-          >
-            {errorMsg}
-          </div>
-        ) : null}
 
         {/* Compact Collapsible Filter */}
         <section className="no-print space-y-3">

@@ -17,14 +17,13 @@ import type { ServiceItem, UserAccount } from '@/lib/types';
 type KelolaTab = 'capster' | 'service';
 
 export default function KelolaPage() {
-  const { user, dataRevision, notifyDataChanged } = useAppContext();
+  const { user, dataRevision, notifyDataChanged, showToast } = useAppContext();
   const isOwner = user?.role === 'owner';
 
   const [tab, setTab] = useState<KelolaTab>('capster');
   const [capsters, setCapsters] = useState<UserAccount[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState('');
 
   // Capster modal state
   const [capsterDialogOpen, setCapsterDialogOpen] = useState(false);
@@ -112,7 +111,9 @@ export default function KelolaPage() {
           specialty: capSpecialty,
           commissionPercent: capCommission,
         });
-        setFeedback(`Data capster ${capName} diperbarui.`);
+        setCapsterDialogOpen(false);
+        notifyDataChanged();
+        showToast(`Data capster ${capName} diperbarui`);
       } else {
         await repository.createCapster({
           name: capName,
@@ -122,10 +123,10 @@ export default function KelolaPage() {
           specialty: capSpecialty,
           commissionPercent: capCommission,
         });
-        setFeedback(`Akun capster ${capName} ditambahkan.`);
+        setCapsterDialogOpen(false);
+        notifyDataChanged();
+        showToast(`Akun capster ${capName} ditambahkan`);
       }
-      setCapsterDialogOpen(false);
-      notifyDataChanged();
     } catch (err) {
       setCapError(
         err instanceof Error ? err.message : 'Gagal menyimpan data capster.'
@@ -137,10 +138,11 @@ export default function KelolaPage() {
 
   const handleToggleCapster = async (cap: UserAccount) => {
     await repository.toggleCapsterActive(cap.id, !cap.isActive);
-    setFeedback(
-      `${cap.name} sekarang ${!cap.isActive ? 'aktif' : 'nonaktif'}.`
-    );
     notifyDataChanged();
+    showToast(
+      `${cap.name} sekarang ${!cap.isActive ? 'aktif' : 'nonaktif'}`,
+      'info'
+    );
   };
 
   const openNewService = () => {
@@ -192,7 +194,9 @@ export default function KelolaPage() {
           durationMinutes: srvDuration,
           commissionPercentOverride: override,
         });
-        setFeedback(`Layanan "${srvName}" diperbarui.`);
+        setServiceDialogOpen(false);
+        notifyDataChanged();
+        showToast(`Layanan "${srvName}" diperbarui`);
       } else {
         await repository.createService({
           name: srvName,
@@ -201,10 +205,10 @@ export default function KelolaPage() {
           durationMinutes: srvDuration,
           commissionPercentOverride: override,
         });
-        setFeedback(`Layanan "${srvName}" ditambahkan.`);
+        setServiceDialogOpen(false);
+        notifyDataChanged();
+        showToast(`Layanan "${srvName}" ditambahkan`);
       }
-      setServiceDialogOpen(false);
-      notifyDataChanged();
     } catch (err) {
       setSrvError(
         err instanceof Error ? err.message : 'Gagal menyimpan layanan.'
@@ -216,10 +220,11 @@ export default function KelolaPage() {
 
   const handleToggleService = async (srv: ServiceItem) => {
     await repository.toggleServiceActive(srv.id, !srv.isActive);
-    setFeedback(
-      `Layanan "${srv.name}" sekarang ${!srv.isActive ? 'aktif' : 'nonaktif'}.`
-    );
     notifyDataChanged();
+    showToast(
+      `Layanan "${srv.name}" sekarang ${!srv.isActive ? 'aktif' : 'nonaktif'}`,
+      'info'
+    );
   };
 
   return (
@@ -275,22 +280,6 @@ export default function KelolaPage() {
               </button>
             )}
           </header>
-
-          {feedback ? (
-            <div
-              role="status"
-              className="rounded-xl px-4 py-3 text-xs font-medium bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/30 flex items-center justify-between"
-            >
-              <span>{feedback}</span>
-              <button
-                type="button"
-                onClick={() => setFeedback('')}
-                className="text-[11px] text-[var(--text-muted)]"
-              >
-                Tutup
-              </button>
-            </div>
-          ) : null}
 
           {/* Minimalist Underline Tabs */}
           <div

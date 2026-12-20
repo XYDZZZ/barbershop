@@ -138,6 +138,34 @@ dialog.bayang-drawer::backdrop {
   backdrop-filter: blur(4px);
 }
 
+/* Pop-up Toast Viewport (Top Layer popover="manual") */
+.bayang-toast-region[popover] {
+  inset: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  color: inherit;
+}
+
+.bayang-toast-item {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease,
+    display 200ms ease,
+    overlay 200ms ease;
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .bayang-toast-item {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
 .surface-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);

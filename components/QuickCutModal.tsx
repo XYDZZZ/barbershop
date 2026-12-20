@@ -30,7 +30,7 @@ export function QuickCutModal({
   onClose,
   onCreated,
 }: QuickCutModalProps) {
-  const { user, notifyDataChanged } = useAppContext();
+  const { user, notifyDataChanged, showToast } = useAppContext();
 
   const [capsters, setCapsters] = useState<UserAccount[]>([]);
   const [services, setServices] = useState<ServiceItem[]>([]);
@@ -195,6 +195,7 @@ export function QuickCutModal({
       notifyDataChanged();
       onCreated?.();
       onClose();
+      showToast('Transaksi cukur berhasil dicatat');
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Gagal menyimpan transaksi.'

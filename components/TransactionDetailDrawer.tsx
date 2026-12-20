@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { NativeDialog } from './NativeDialog';
+import { useAppContext } from './AppContext';
 import { formatDateTime, formatRupiah } from '@/lib/format';
 import type { Transaction } from '@/lib/types';
 
@@ -25,6 +26,7 @@ export function TransactionDetailDrawer({
   isOwner,
   onDelete,
 }: TransactionDetailDrawerProps) {
+  const { showToast } = useAppContext();
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -40,6 +42,7 @@ export function TransactionDetailDrawer({
       await onDelete(transaction);
       setConfirmingDelete(false);
       onClose();
+      showToast('Transaksi berhasil dihapus', 'info');
     } finally {
       setDeleting(false);
     }

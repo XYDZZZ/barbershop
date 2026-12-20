@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     logout,
     refreshSession,
     notifyDataChanged,
+    showToast,
   } = useAppContext();
   const pathname = usePathname();
   const router = useRouter();
@@ -139,6 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       notifyDataChanged();
       setResetDemoOpen(false);
       setMobileMenuOpen(false);
+      showToast('Data demo berhasil dikembalikan', 'info');
       if (!nextUser) {
         router.replace('/login');
       }

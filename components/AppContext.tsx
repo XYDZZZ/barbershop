@@ -5,10 +5,16 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { repository, THEME_STORAGE_KEY } from '@/lib/repository';
 import type { ThemeMode, UserAccount } from '@/lib/types';
+import {
+  ToastViewport,
+  type ToastItem,
+  type ToastVariant,
+} from './ToastViewport';
 
 interface AppContextValue {
   user: UserAccount | null;
@@ -22,7 +28,10 @@ interface AppContextValue {
   refreshSession: () => Promise<UserAccount | null>;
   logout: () => Promise<void>;
   notifyDataChanged: () => void;
+  showToast: (message: string, variant?: ToastVariant) => void;
 }
+
+const TOAST_DURATION_MS = 3500;
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
@@ -41,6 +50,84 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [dataRevision, setDataRevision] = useState(0);
   const [quickCutOpen, setQuickCutOpen] = useState(false);
+
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [toastPaused, setToastPaused] = useState(false);
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  const dismissToast = useCallback((id: string) => {
+    const existingTimer = timersRef.current.get(id);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      timersRef.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const scheduleDismiss = useCallback(
+    (id: string, delay = TOAST_DURATION_MS) => {
+      const existing = timersRef.current.get(id);
+      if (existing) clearTimeout(existing);
+      const timer = setTimeout(() => {
+        dismissToast(id);
+      }, delay);
+      timersRef.current.set(id, timer);
+    },
+    [dismissToast]
+  );
+
+  const showToast = useCallback(
+    (message: string, variant: ToastVariant = 'success') => {
+      const id = `toast_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      setToasts((prev) => [...prev.slice(-2), { id, message, variant }]);
+
+      if (
+        typeof document !== 'undefined' &&
+        'ariaNotify' in document &&
+        typeof (document as Document & { ariaNotify?: (msg: string) => void })
+          .ariaNotify === 'function'
+      ) {
+        try {
+          (
+            document as Document & { ariaNotify: (msg: string) => void }
+          ).ariaNotify(message);
+        } catch {
+          // ignore
+        }
+      }
+
+      if (!toastPaused) {
+        scheduleDismiss(id, TOAST_DURATION_MS);
+      }
+    },
+    [toastPaused, scheduleDismiss]
+  );
+
+  // Pause/resume auto-dismiss when user hovers or focuses inside a toast
+  useEffect(() => {
+    if (toastPaused) {
+      timersRef.current.forEach((t) => clearTimeout(t));
+      timersRef.current.clear();
+    } else {
+      toasts.forEach((toast) => {
+        if (!timersRef.current.has(toast.id)) {
+          scheduleDismiss(toast.id, TOAST_DURATION_MS);
+        }
+      });
+    }
+  }, [toastPaused, toasts, scheduleDismiss]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   const refreshSession = useCallback(async () => {
     try {
@@ -68,7 +155,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
     init();
 
-    // Register lightweight PWA service worker in production
     if (
       typeof window !== 'undefined' &&
       'serviceWorker' in navigator &&
@@ -125,9 +211,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshSession,
         logout,
         notifyDataChanged,
+        showToast,
       }}
     >
       {children}
+      <ToastViewport
+        toasts={toasts}
+        onDismiss={dismissToast}
+        onPauseChange={setToastPaused}
+      />
     </AppContext.Provider>
   );
 }

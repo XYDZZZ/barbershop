@@ -65,7 +65,7 @@ const EXPENSE_PLACEHOLDERS: Record<ExpenseCategory, string> = {
 };
 
 export default function KeuanganPage() {
-  const { user, dataRevision, notifyDataChanged } = useAppContext();
+  const { user, dataRevision, notifyDataChanged, showToast } = useAppContext();
   const isOwner = user?.role === 'owner';
 
   const [activeTab, setActiveTab] = useState<KeuanganTab>('settlement');
@@ -75,7 +75,6 @@ export default function KeuanganPage() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [capsters, setCapsters] = useState<UserAccount[]>([]);
   const [loading, setLoading] = useState(true);
-  const [feedback, setFeedback] = useState('');
 
   // Kasbon Modal Form
   const [kasbonDialogOpen, setKasbonDialogOpen] = useState(false);
@@ -193,6 +192,7 @@ export default function KeuanganPage() {
 
   const handleConfirmSettle = async () => {
     if (!settleTarget || !user) return;
+    const capName = settleTarget.capster.name;
     setSettling(true);
     try {
       await repository.createSettlement({
@@ -200,15 +200,14 @@ export default function KeuanganPage() {
         settledByUserId: user.id,
         notes: settleNotes,
       });
-      setFeedback(
-        `Tutup buku ${settleTarget.capster.name} berhasil diselesaikan.`
-      );
       setSettleTarget(null);
       setSettleNotes('');
       notifyDataChanged();
+      showToast(`Tutup buku ${capName} berhasil diselesaikan`);
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal menyelesaikan tutup buku.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menyelesaikan tutup buku.',
+        'error'
       );
     } finally {
       setSettling(false);
@@ -227,7 +226,6 @@ export default function KeuanganPage() {
     e.preventDefault();
     if (!user || !isOwner) return;
     setSavingKasbon(true);
-    setFeedback('');
     try {
       await repository.createKasbon({
         capsterId: kasbonCapsterId,
@@ -236,11 +234,12 @@ export default function KeuanganPage() {
         createdByUserId: user.id,
       });
       setKasbonDialogOpen(false);
-      setFeedback('Kasbon berhasil dicatat.');
       notifyDataChanged();
+      showToast('Kasbon berhasil dicatat');
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal menyimpan kasbon.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menyimpan kasbon.',
+        'error'
       );
     } finally {
       setSavingKasbon(false);
@@ -271,7 +270,6 @@ export default function KeuanganPage() {
     e.preventDefault();
     if (!user || !isOwner) return;
     setSavingExpense(true);
-    setFeedback('');
     try {
       const isoDate =
         expShowTime && expDate
@@ -285,7 +283,9 @@ export default function KeuanganPage() {
           amount: expAmount,
           date: isoDate,
         });
-        setFeedback('Catatan biaya diperbarui.');
+        setExpenseDialogOpen(false);
+        notifyDataChanged();
+        showToast('Catatan biaya diperbarui');
       } else {
         await repository.createExpense({
           category: expCategory,
@@ -294,13 +294,14 @@ export default function KeuanganPage() {
           date: isoDate,
           createdByUserId: user.id,
         });
-        setFeedback('Biaya baru berhasil dicatat.');
+        setExpenseDialogOpen(false);
+        notifyDataChanged();
+        showToast('Biaya baru berhasil dicatat');
       }
-      setExpenseDialogOpen(false);
-      notifyDataChanged();
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal menyimpan pengeluaran.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menyimpan pengeluaran.',
+        'error'
       );
     } finally {
       setSavingExpense(false);
@@ -311,9 +312,11 @@ export default function KeuanganPage() {
     try {
       await repository.deleteKasbon(id);
       notifyDataChanged();
+      showToast('Catatan kasbon dihapus', 'info');
     } catch (err) {
-      setFeedback(
-        err instanceof Error ? err.message : 'Gagal menghapus kasbon.'
+      showToast(
+        err instanceof Error ? err.message : 'Gagal menghapus kasbon.',
+        'error'
       );
     }
   };
@@ -321,6 +324,7 @@ export default function KeuanganPage() {
   const handleDeleteExpense = async (id: string) => {
     await repository.deleteExpense(id);
     notifyDataChanged();
+    showToast('Catatan biaya dihapus', 'info');
   };
 
   const findCapsterPhone = (capsterId: string) =>
@@ -364,22 +368,6 @@ export default function KeuanganPage() {
             </button>
           ) : null}
         </header>
-
-        {feedback ? (
-          <div
-            role="status"
-            className="rounded-xl px-4 py-3 text-xs font-medium bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/30 flex items-center justify-between gap-3"
-          >
-            <span>{feedback}</span>
-            <button
-              type="button"
-              onClick={() => setFeedback('')}
-              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-            >
-              Tutup
-            </button>
-          </div>
-        ) : null}
 
         {/* Minimalist Underline Tabs */}
         <div
