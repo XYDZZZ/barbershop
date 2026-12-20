@@ -270,7 +270,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 Bayang Barber
               </p>
               <p className="text-[11px] text-[var(--text-muted)] truncate">
-                {user.name} • Mode Preview Lokal
+                {user.name} • Preview
               </p>
             </div>
           </Link>

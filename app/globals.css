@@ -140,12 +140,31 @@ dialog.bayang-drawer::backdrop {
 
 /* Pop-up Toast Viewport (Top Layer popover="manual") */
 .bayang-toast-region[popover] {
+  position: fixed;
   inset: auto;
+  top: 0.75rem;
+  left: 1rem;
+  right: 1rem;
+  width: calc(100dvw - 2rem);
+  max-width: 24rem;
+  margin-inline: auto;
+  margin-block: 0;
   border: 0;
   padding: 0;
   background: transparent;
   overflow: visible;
   color: inherit;
+}
+
+@media (min-width: 768px) {
+  .bayang-toast-region[popover] {
+    top: 1.25rem;
+    right: 1.25rem;
+    left: auto;
+    width: 22rem;
+    max-width: 22rem;
+    margin: 0;
+  }
 }
 
 .bayang-toast-item {
@@ -162,7 +181,7 @@ dialog.bayang-drawer::backdrop {
 @starting-style {
   .bayang-toast-item {
     opacity: 0;
-    transform: translateY(-8px) scale(0.98);
+    transform: translateY(-10px) scale(0.97);
   }
 }
 

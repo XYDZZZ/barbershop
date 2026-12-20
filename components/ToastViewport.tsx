@@ -49,7 +49,6 @@ export function ToastViewport({
 
   return (
     <>
-      {/* Accessible live-region fallback for screen readers */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {latestToast ? latestToast.message : ''}
       </div>
@@ -67,7 +66,7 @@ export function ToastViewport({
             onPauseChange(false);
           }
         }}
-        className={`bayang-toast-region no-print fixed top-4 inset-x-4 md:inset-x-auto md:top-5 md:right-5 z-50 flex flex-col gap-2 md:w-[340px] pointer-events-none ${
+        className={`bayang-toast-region no-print z-50 flex flex-col gap-2 pointer-events-none ${
           toasts.length === 0 ? 'hidden' : ''
         }`}
       >
@@ -79,22 +78,23 @@ export function ToastViewport({
                 ? Info
                 : CheckCircle2;
 
-          const iconColor =
+          const badgeBg =
             toast.variant === 'error'
-              ? 'text-[var(--danger-text)]'
+              ? 'bg-[var(--danger-soft)] text-[var(--danger-text)]'
               : toast.variant === 'info'
-                ? 'text-[var(--info-text)]'
-                : 'text-[var(--accent-gold-text)]';
+                ? 'bg-[var(--info-soft)] text-[var(--info-text)]'
+                : 'bg-[var(--accent-gold-soft)] text-[var(--accent-gold-text)]';
 
           return (
             <div
               key={toast.id}
-              className="bayang-toast-item pointer-events-auto surface-card rounded-xl px-4 py-3 shadow-xl border border-[var(--border-strong)] flex items-center gap-3"
+              className="bayang-toast-item pointer-events-auto w-full surface-card rounded-2xl px-3.5 py-2.5 shadow-2xl border border-[var(--border-strong)] flex items-center gap-3"
             >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${iconColor}`}
-                aria-hidden="true"
-              />
+              <span
+                className={`inline-flex items-center justify-center w-7 h-7 rounded-xl shrink-0 ${badgeBg}`}
+              >
+                <Icon className="w-4 h-4" aria-hidden="true" />
+              </span>
               <p className="text-xs font-medium text-[var(--text-primary)] flex-1 leading-snug">
                 {toast.message}
               </p>

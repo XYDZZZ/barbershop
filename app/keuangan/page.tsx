@@ -4,10 +4,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  BarChart3,
   CheckCircle2,
   Edit3,
+  HandCoins,
   MessageCircle,
   Plus,
+  Receipt,
+  Scale,
   Trash2,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
@@ -369,23 +373,36 @@ export default function KeuanganPage() {
           ) : null}
         </header>
 
-        {/* Minimalist Underline Tabs */}
+        {/* Segmented Pill Tabs */}
         <div
           role="tablist"
           aria-label="Menu keuangan"
-          className="flex items-center gap-5 sm:gap-6 border-b border-[var(--border-subtle)] overflow-x-auto"
+          className="grid grid-cols-2 sm:inline-flex gap-1.5 p-1.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
         >
           {[
-            { id: 'settlement' as KeuanganTab, label: 'Tutup Buku' },
+            { id: 'settlement' as KeuanganTab, label: 'Tutup Buku', Icon: Scale },
             ...(isOwner
-              ? [{ id: 'analytics' as KeuanganTab, label: 'Analisa & Alokasi' }]
+              ? [
+                  {
+                    id: 'analytics' as KeuanganTab,
+                    label: 'Analisa & Alokasi',
+                    Icon: BarChart3,
+                  },
+                ]
               : []),
-            { id: 'kasbon' as KeuanganTab, label: 'Kasbon' },
+            { id: 'kasbon' as KeuanganTab, label: 'Kasbon', Icon: HandCoins },
             ...(isOwner
-              ? [{ id: 'expense' as KeuanganTab, label: 'Biaya & Pengeluaran' }]
+              ? [
+                  {
+                    id: 'expense' as KeuanganTab,
+                    label: 'Biaya & Keluar',
+                    Icon: Receipt,
+                  },
+                ]
               : []),
           ].map((tabItem) => {
             const selected = activeTab === tabItem.id;
+            const Icon = tabItem.Icon;
             return (
               <button
                 key={tabItem.id}
@@ -393,19 +410,19 @@ export default function KeuanganPage() {
                 role="tab"
                 aria-selected={selected}
                 onClick={() => setActiveTab(tabItem.id)}
-                className={`relative pb-3 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors shrink-0 ${
+                className={`inline-flex items-center justify-center gap-2 px-3.5 min-h-[42px] rounded-xl text-xs font-medium whitespace-nowrap transition-all ${
                   selected
-                    ? 'text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-sm font-semibold'
+                    : 'text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)] hover:bg-[var(--bg-card)]/40'
                 }`}
               >
-                {tabItem.label}
-                {selected ? (
-                  <span
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--accent-gold)] rounded-full"
-                    aria-hidden="true"
-                  />
-                ) : null}
+                <Icon
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    selected ? 'text-[var(--accent-gold-text)]' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{tabItem.label}</span>
               </button>
             );
           })}
@@ -911,7 +928,7 @@ export default function KeuanganPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
                   {[
                     { id: 'month' as ExpensePeriod, label: 'Bulan Ini' },
                     { id: '7d' as ExpensePeriod, label: '7 Hari' },
@@ -921,9 +938,9 @@ export default function KeuanganPage() {
                       key={item.id}
                       type="button"
                       onClick={() => setExpPeriod(item.id)}
-                      className={`px-3 min-h-[34px] rounded-lg text-xs font-medium transition-colors ${
+                      className={`px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
                         expPeriod === item.id
-                          ? 'bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/40'
+                          ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                       }`}
                     >

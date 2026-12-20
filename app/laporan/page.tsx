@@ -312,11 +312,11 @@ export default function LaporanPage() {
 
         {/* Compact Collapsible Filter */}
         <section className="no-print space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="grid grid-cols-4 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
               {[
                 { id: 'today' as ReportPreset, label: 'Hari Ini' },
-                { id: '7d' as ReportPreset, label: 'Minggu Ini' },
+                { id: '7d' as ReportPreset, label: '7 Hari' },
                 { id: 'month' as ReportPreset, label: 'Bulan Ini' },
                 { id: 'all' as ReportPreset, label: 'Semua' },
               ].map((chip) => (
@@ -324,9 +324,9 @@ export default function LaporanPage() {
                   key={chip.id}
                   type="button"
                   onClick={() => applyPreset(chip.id)}
-                  className={`px-3 min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
                     preset === chip.id
-                      ? 'bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/40'
+                      ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
                       : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                   }`}
                 >
@@ -339,7 +339,7 @@ export default function LaporanPage() {
               type="button"
               onClick={() => setFilterOpen((prev) => !prev)}
               aria-expanded={filterOpen}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border text-xs font-medium transition-colors shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium transition-colors shrink-0 self-end sm:self-auto ${
                 filterOpen || capsterFilter || preset === 'custom'
                   ? 'border-[var(--accent-gold)]/50 bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)]'

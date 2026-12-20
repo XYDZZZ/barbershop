@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Edit3, Lock, Plus, UserPlus } from 'lucide-react';
+import { Edit3, Lock, Plus, Scissors, UserPlus, Users } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useAppContext } from '@/components/AppContext';
 import { NativeDialog } from '@/components/NativeDialog';
@@ -281,30 +281,30 @@ export default function KelolaPage() {
             )}
           </header>
 
-          {/* Minimalist Underline Tabs */}
+          {/* Segmented Pill Tabs */}
           <div
             role="tablist"
             aria-label="Kategori tim dan layanan"
-            className="flex items-center gap-6 border-b border-[var(--border-subtle)]"
+            className="grid grid-cols-2 sm:inline-flex gap-1.5 p-1.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={tab === 'capster'}
               onClick={() => setTab('capster')}
-              className={`relative pb-3 text-xs sm:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-xl text-xs font-medium transition-all ${
                 tab === 'capster'
-                  ? 'text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-sm font-semibold'
+                  : 'text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]'
               }`}
             >
-              Tim Capster ({capsters.length})
-              {tab === 'capster' ? (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--accent-gold)] rounded-full"
-                  aria-hidden="true"
-                />
-              ) : null}
+              <Users
+                className={`w-3.5 h-3.5 ${
+                  tab === 'capster' ? 'text-[var(--accent-gold-text)]' : ''
+                }`}
+                aria-hidden="true"
+              />
+              <span>Tim Capster ({capsters.length})</span>
             </button>
 
             <button
@@ -312,19 +312,19 @@ export default function KelolaPage() {
               role="tab"
               aria-selected={tab === 'service'}
               onClick={() => setTab('service')}
-              className={`relative pb-3 text-xs sm:text-sm font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-2 px-4 min-h-[42px] rounded-xl text-xs font-medium transition-all ${
                 tab === 'service'
-                  ? 'text-[var(--text-primary)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--bg-card)] text-[var(--text-primary)] border border-[var(--border-strong)] shadow-sm font-semibold'
+                  : 'text-[var(--text-muted)] border border-transparent hover:text-[var(--text-primary)]'
               }`}
             >
-              Layanan & Harga ({services.length})
-              {tab === 'service' ? (
-                <span
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--accent-gold)] rounded-full"
-                  aria-hidden="true"
-                />
-              ) : null}
+              <Scissors
+                className={`w-3.5 h-3.5 ${
+                  tab === 'service' ? 'text-[var(--accent-gold-text)]' : ''
+                }`}
+                aria-hidden="true"
+              />
+              <span>Layanan ({services.length})</span>
             </button>
           </div>
 

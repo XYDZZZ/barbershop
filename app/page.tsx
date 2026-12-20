@@ -230,11 +230,11 @@ export default function DashboardPage() {
 
         {/* Compact Date Filter */}
         <section aria-label="Filter periode" className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="grid grid-cols-4 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
               {[
                 { id: 'today' as DatePreset, label: 'Hari Ini' },
-                { id: '7d' as DatePreset, label: 'Minggu Ini' },
+                { id: '7d' as DatePreset, label: '7 Hari' },
                 { id: 'month' as DatePreset, label: 'Bulan Ini' },
                 { id: 'all' as DatePreset, label: 'Semua' },
               ].map((item) => (
@@ -242,10 +242,10 @@ export default function DashboardPage() {
                   key={item.id}
                   type="button"
                   onClick={() => applyPreset(item.id)}
-                  className={`px-3 min-h-[36px] rounded-lg text-xs font-medium transition-colors ${
+                  className={`px-2.5 sm:px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
                     preset === item.id
-                      ? 'bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/40'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]/60 border border-transparent'
+                      ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                   }`}
                 >
                   {item.label}
@@ -257,7 +257,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setShowCustomDates((prev) => !prev)}
               aria-expanded={showCustomDates}
-              className={`inline-flex items-center gap-1.5 px-3 min-h-[36px] rounded-lg border text-xs font-medium transition-colors shrink-0 ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[40px] sm:min-h-[38px] rounded-xl border text-xs font-medium transition-colors shrink-0 self-end sm:self-auto ${
                 showCustomDates || preset === 'custom'
                   ? 'border-[var(--accent-gold)]/50 bg-[var(--bg-elevated)] text-[var(--text-primary)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'

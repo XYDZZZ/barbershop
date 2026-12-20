@@ -229,21 +229,21 @@ export default function TransaksiPage() {
             </button>
           </div>
 
-          {/* Quick Period Chips */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Quick Period Segmented Bar */}
+          <div className="grid grid-cols-4 sm:inline-flex p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] gap-1 w-full sm:w-auto">
             {[
               { id: 'all' as QuickPeriod, label: 'Semua' },
               { id: 'today' as QuickPeriod, label: 'Hari Ini' },
-              { id: '7d' as QuickPeriod, label: 'Minggu Ini' },
+              { id: '7d' as QuickPeriod, label: '7 Hari' },
               { id: 'month' as QuickPeriod, label: 'Bulan Ini' },
             ].map((chip) => (
               <button
                 key={chip.id}
                 type="button"
                 onClick={() => applyPeriod(chip.id)}
-                className={`px-3 min-h-[32px] rounded-lg text-xs font-medium transition-colors ${
+                className={`px-2.5 sm:px-3 min-h-[34px] rounded-lg text-xs font-medium transition-all ${
                   period === chip.id
-                    ? 'bg-[var(--bg-elevated)] text-[var(--accent-gold-text)] border border-[var(--accent-gold)]/40'
+                    ? 'bg-[var(--bg-card)] text-[var(--accent-gold-text)] border border-[var(--border-strong)] shadow-sm font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent'
                 }`}
               >
