@@ -426,6 +426,20 @@ export default function KeuanganPage() {
         {/* TAB 1: TUTUP BUKU */}
         {activeTab === 'settlement' ? (
           <div className="space-y-6">
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              <span className="font-medium text-[var(--text-secondary)]">
+                Tutup Buku
+              </span>{' '}
+              adalah rekap & pelunasan bagi hasil periode berjalan. Pembayaran{' '}
+              <span className="text-[var(--text-secondary)]">Cash</span> dipegang
+              Capster lebih dulu sehingga selisih bagian toko disetorkan ke
+              Owner; pembayaran{' '}
+              <span className="text-[var(--text-secondary)]">
+                QRIS / Transfer
+              </span>{' '}
+              masuk ke toko lalu hak Capster ditransfer oleh Owner.
+            </p>
+
             {loading ? (
               <div className="surface-card rounded-2xl p-10 text-center text-xs text-[var(--text-muted)]">
                 Menghitung saldo...
@@ -480,28 +494,45 @@ export default function KeuanganPage() {
                           )}
                         </div>
 
-                        <div>
-                          <p className="text-xs text-[var(--text-muted)]">
-                            {p.direction === 'owner_to_capster'
-                              ? 'Nominal transfer ke capster'
-                              : p.direction === 'capster_to_owner'
-                                ? 'Nominal setor ke owner'
-                                : 'Saldo bersih'}
-                          </p>
-                          <p
-                            className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums mt-1 ${
-                              p.direction === 'owner_to_capster'
-                                ? 'text-[var(--accent-gold-text)]'
+                        <div className="grid grid-cols-2 gap-4 pt-1">
+                          <div>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              Total Hak {isOwner ? 'Capster' : 'Saya'}
+                            </p>
+                            <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-[var(--accent-gold-text)] mt-1">
+                              {formatRupiah(p.totalCapsterRights)}
+                            </p>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {p.direction === 'owner_to_capster'
+                                ? 'Owner Transfer'
                                 : p.direction === 'capster_to_owner'
-                                  ? 'text-[var(--danger-text)]'
+                                  ? 'Setor ke Owner'
+                                  : 'Saldo Tutup Buku'}
+                            </p>
+                            <p
+                              className={`text-xl sm:text-2xl font-bold tracking-tight tabular-nums mt-1 ${
+                                p.direction === 'owner_to_capster'
+                                  ? 'text-[var(--success-text)]'
                                   : 'text-[var(--text-primary)]'
-                            }`}
-                          >
-                            {p.netBalance > 0
-                              ? `+${formatRupiah(p.netBalance)}`
-                              : formatRupiah(p.netBalance)}
-                          </p>
+                              }`}
+                            >
+                              {formatRupiah(Math.abs(p.netBalance))}
+                            </p>
+                          </div>
                         </div>
+
+                        {hasPending ? (
+                          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+                            {p.direction === 'capster_to_owner'
+                              ? `Hak ${formatRupiah(p.totalCapsterRights)} sudah termasuk di uang cash ${formatRupiah(p.totalCashInHand)} yang dipegang; sisa ${formatRupiah(Math.abs(p.netBalance))} disetorkan ke Owner.`
+                              : p.direction === 'owner_to_capster'
+                                ? `Owner mentransfer ${formatRupiah(p.netBalance)} ke Capster karena sebagian transaksi masuk via QRIS / Transfer.`
+                                : 'Total hak sudah pas dengan uang cash yang dipegang dan potongan kasbon.'}
+                          </p>
+                        ) : null}
 
                         <dl className="divide-y divide-[var(--border-subtle)] text-xs border-y border-[var(--border-subtle)]">
                           <div className="py-2.5 flex justify-between">
@@ -610,17 +641,24 @@ export default function KeuanganPage() {
                           </p>
                         </div>
                         <div className="flex items-center gap-2.5 shrink-0">
-                          <span
-                            className={`text-sm font-semibold tabular-nums ${
-                              rec.netBalance >= 0
-                                ? 'text-[var(--success-text)]'
-                                : 'text-[var(--danger-text)]'
-                            }`}
-                          >
-                            {rec.netBalance > 0
-                              ? `+${formatRupiah(rec.netBalance)}`
-                              : formatRupiah(rec.netBalance)}
-                          </span>
+                          <div className="text-right">
+                            <p
+                              className={`text-sm font-semibold tabular-nums ${
+                                rec.netBalance > 0
+                                  ? 'text-[var(--success-text)]'
+                                  : 'text-[var(--text-primary)]'
+                              }`}
+                            >
+                              {formatRupiah(Math.abs(rec.netBalance))}
+                            </p>
+                            <p className="text-[10px] text-[var(--text-muted)]">
+                              {rec.direction === 'owner_to_capster'
+                                ? 'Transfer'
+                                : rec.direction === 'capster_to_owner'
+                                  ? 'Setor'
+                                  : 'Lunas'}
+                            </p>
+                          </div>
                           <a
                             href={buildRecordWhatsAppUrl(
                               rec,
@@ -674,14 +712,12 @@ export default function KeuanganPage() {
                             <td className="py-3.5 px-4 text-right font-semibold tabular-nums whitespace-nowrap">
                               <span
                                 className={
-                                  rec.netBalance >= 0
+                                  rec.netBalance > 0
                                     ? 'text-[var(--success-text)]'
-                                    : 'text-[var(--danger-text)]'
+                                    : 'text-[var(--text-primary)]'
                                 }
                               >
-                                {rec.netBalance > 0
-                                  ? `+${formatRupiah(rec.netBalance)}`
-                                  : formatRupiah(rec.netBalance)}
+                                {formatRupiah(Math.abs(rec.netBalance))}
                               </span>
                             </td>
                             <td className="py-3.5 px-5 text-right">
@@ -1327,21 +1363,19 @@ export default function KeuanganPage() {
               <div className="py-3 flex justify-between text-sm font-semibold">
                 <dt>
                   {settleTarget.direction === 'owner_to_capster'
-                    ? 'Owner Transfer'
+                    ? 'Owner Transfer ke Capster'
                     : settleTarget.direction === 'capster_to_owner'
-                      ? 'Capster Setor'
-                      : 'Saldo Impas'}
+                      ? 'Capster Setor ke Owner'
+                      : 'Saldo Lunas'}
                 </dt>
                 <dd
                   className={`tabular-nums ${
-                    settleTarget.netBalance >= 0
-                      ? 'text-[var(--accent-gold-text)]'
-                      : 'text-[var(--danger-text)]'
+                    settleTarget.netBalance > 0
+                      ? 'text-[var(--success-text)]'
+                      : 'text-[var(--text-primary)]'
                   }`}
                 >
-                  {settleTarget.netBalance > 0
-                    ? `+${formatRupiah(settleTarget.netBalance)}`
-                    : formatRupiah(settleTarget.netBalance)}
+                  {formatRupiah(Math.abs(settleTarget.netBalance))}
                 </dd>
               </div>
             </dl>
